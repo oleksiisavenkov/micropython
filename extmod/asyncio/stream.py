@@ -78,11 +78,11 @@ class Stream:
         if not self.out_buf:
             # Drain must always yield, so a tight loop of write+drain can't block the scheduler.
             return (yield from core.sleep_ms(0))
-        mv = memoryview(self.out_buf)
         off = 0
-        while off < len(mv):
+        # Re-check out_buf each time, write() may extend it while this task waits.
+        while off < len(self.out_buf):
             yield core._io_queue.queue_write(self.s)
-            ret = self.s.write(mv[off:])
+            ret = self.s.write(memoryview(self.out_buf)[off:])
             if ret is not None:
                 off += ret
         self.out_buf = b""
